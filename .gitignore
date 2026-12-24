@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+_smoketest/
+mcp_config.json
+_ui.json
+*.part
+*.dltask.json
+dist/
+_build/
+build/

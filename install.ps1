@@ -59,10 +59,19 @@ finally {
 }
 
 # --- 2. find python + run installer ---
+# Prefer resolving the REAL python.exe (avoids the 'py' shim mis-handling args).
 $py = $null
-foreach ($cand in @("py", "python", "python3")) {
-    $cmd = Get-Command $cand -ErrorAction SilentlyContinue
-    if ($cmd) { $py = $cmd.Source; $argPrefix = if ($cand -eq "py") { @("-3") } else { @() }; break }
+if (Get-Command py -ErrorAction SilentlyContinue) {
+    try {
+        $real = & py -3 -c "import sys;print(sys.executable)" 2>$null
+        if ($real -and (Test-Path $real.Trim())) { $py = $real.Trim() }
+    } catch {}
+}
+if (-not $py) {
+    foreach ($cand in @("python", "python3")) {
+        $cmd = Get-Command $cand -ErrorAction SilentlyContinue
+        if ($cmd) { $py = $cmd.Source; break }
+    }
 }
 if (-not $py) {
     Write-Host "ERROR: Python not found." -ForegroundColor Red
@@ -74,7 +83,7 @@ Write-Host "Python: $py"
 
 $installer = Join-Path $Dest "install_agent.py"
 Write-Host "Running installer..."
-& $py @argPrefix $installer --yes
+& $py $installer --yes
 $rc = $LASTEXITCODE
 
 # --- 3. add to user PATH (for the 'dl' command) ---

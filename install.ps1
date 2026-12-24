@@ -19,7 +19,7 @@ Write-Host "Install to: $Dest"
 $tmp = Join-Path $env:TEMP ("ad_" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 try {
-    $tarUrl = "https://codeload.github.com/$Repo/tar.gz/refs/heads/$Branch"
+    $tarUrl = "https://codeload.github.com/$Repo/tar.gz/$Branch"
     $tarPath = Join-Path $tmp "src.tar.gz"
     Write-Host "Downloading source..."
     Invoke-WebRequest -Uri $tarUrl -OutFile $tarPath -UseBasicParsing

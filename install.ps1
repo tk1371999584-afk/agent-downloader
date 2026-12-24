@@ -19,10 +19,22 @@ Write-Host "Install to: $Dest"
 $tmp = Join-Path $env:TEMP ("ad_" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 try {
-    $tarUrl = "https://codeload.github.com/$Repo/tar.gz/$Branch"
+    $tarUrls = @(
+        "https://github.com/$Repo/archive/refs/heads/$Branch.tar.gz",
+        "https://codeload.github.com/$Repo/tar.gz/$Branch"
+    )
     $tarPath = Join-Path $tmp "src.tar.gz"
-    Write-Host "Downloading source..."
-    Invoke-WebRequest -Uri $tarUrl -OutFile $tarPath -UseBasicParsing
+    $downloaded = $false
+    foreach ($u in $tarUrls) {
+        Write-Host "Downloading source from $u ..."
+        try {
+            Invoke-WebRequest -Uri $u -OutFile $tarPath -UseBasicParsing -Headers @{ "User-Agent" = "AgentDownloader" }
+            if ((Get-Item $tarPath).Length -gt 10000) { $downloaded = $true; break }
+        } catch {
+            Write-Host "  ...failed ($($_.Exception.Message)), trying next mirror"
+        }
+    }
+    if (-not $downloaded) { throw "All download URLs failed." }
 
     Write-Host "Extracting..."
     $ex = Join-Path $tmp "ex"
